@@ -3,22 +3,45 @@ import os
 import sys
 import numpy as np
 
+def normalize_features(X):
+    # Skip the bias column (first column)
+    X_norm = X.copy()
+    mean = np.mean(X[:, 1])
+    std = np.std(X[:, 1])
+    X_norm[:, 1] = (X[:, 1] - mean) / std
+    return X_norm, mean, std
+
 def load_data(file_path):
     try:
         data = np.loadtxt(file_path, delimiter=',', skiprows=1)
-        X = data[:, 0]  # All columns except the last
-        y = data[:, 1]  # Last column
-        return X, y
+        X = data[:, 0].reshape(-1, 1)  # Reshape to 2D array
+        y = data[:, 1]
+        # Add bias term column
+        X = np.c_[np.ones(X.shape[0]), X]
+        # Normalize features
+        X_norm, mean, std = normalize_features(X)
+        return X_norm, y, mean, std
     except Exception as e:
         sys.exit(f"Error loading data from {file_path}: {e}")
-    
-def gradient_descent(X, y, alpha, iters):
+
+def gradient_descent(X, y, alpha=0.001, iters=1000):  # Reduced learning rate
     m = len(y)
-    theta = np.zeros(X.shape[1])
+    theta = np.zeros(2)
+    cost_history = []
+    
     for _ in range(iters):
         predictions = X.dot(theta)
         errors = predictions - y
         theta -= (alpha / m) * (X.T.dot(errors))
+        cost = (1/(2*m)) * np.sum(errors**2)
+        cost_history.append(cost)
+        
+        # Early stopping if cost is nan
+        if np.isnan(cost):
+            print("Warning: Cost became NaN. Stopping early.")
+            break
+    
+    print(f"Final cost: {cost_history[-1]:.6f}")
     return theta
 
 def save_theta(theta, output_file):
@@ -29,8 +52,6 @@ def save_theta(theta, output_file):
         sys.exit(f"Error saving theta to {output_file}: {e}")
 
 def main():
-
-
     # Add the parent directory to the system path
     sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -46,9 +67,12 @@ def main():
     print(f"Training with data file: {args.data_file}, learning rate: {args.alpha}, iterations: {args.iters}, output file: {args.output_file}")
     # Call the train function with parsed arguments
 
-    X, y = load_data(args.data_file)
+    X, y, mean, std = load_data(args.data_file)
     theta = gradient_descent(X, y, args.alpha, args.iters)
-    save_theta(theta, args.output_file)
+    
+    # Save theta along with normalization parameters
+    params = np.array([theta[0], theta[1], mean, std])
+    save_theta(params, args.output_file)
     print("Training completed successfully.")
     print(f"Final theta values: {theta}")
     print(f"Model parameters saved to {args.output_file}")

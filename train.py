@@ -1,55 +1,57 @@
 import argparse
 import os
 import sys
-import numpy as np
+import numpy
 
 def normalize_features(X):
     # Skip the bias column (first column)
     X_norm = X.copy()
-    mean = np.mean(X[:, 1])
-    std = np.std(X[:, 1])
+    mean = numpy.mean(X[:, 1])
+    std = numpy.std(X[:, 1])
     X_norm[:, 1] = (X[:, 1] - mean) / std
     return X_norm, mean, std
 
-def load_data(file_path):
+def load_data():
+    """Load mileage and price data from CSV file"""
     try:
-        data = np.loadtxt(file_path, delimiter=',', skiprows=1)
-        X = data[:, 0].reshape(-1, 1)  # Reshape to 2D array
-        y = data[:, 1]
-        # Add bias term column
-        X = np.c_[np.ones(X.shape[0]), X]
-        # Normalize features
-        X_norm, mean, std = normalize_features(X)
-        return X_norm, y, mean, std
+        # Skip first row (headers) and load two columns
+        data = numpy.loadtxt("data.csv", delimiter=',', skiprows=1)
+        mileage = data[:, 0]  # First column: mileage
+        price = data[:, 1]    # Second column: price
+        return mileage, price
     except Exception as e:
-        sys.exit(f"Error loading data from {file_path}: {e}")
+        print(f"Error reading data.csv: {e}")
+        exit()
 
-def gradient_descent(X, y, alpha=0.001, iters=1000):  # Reduced learning rate
-    m = len(y)
-    theta = np.zeros(2)
-    cost_history = []
+def train_model(mileage, price, learning_rate=0.0000001, iterations=1000):
+    """Train the model to find best theta values"""
+    # Initialize variables
+    number_of_cars = len(mileage)
+    theta0 = 0  # Starting point for price when mileage = 0
+    theta1 = 0  # Starting point for price change per km
     
-    for _ in range(iters):
-        predictions = X.dot(theta)
-        errors = predictions - y
-        theta -= (alpha / m) * (X.T.dot(errors))
-        cost = (1/(2*m)) * np.sum(errors**2)
-        cost_history.append(cost)
+    # Training loop
+    for _ in range(iterations):
+        # Calculate predicted prices with current theta values
+        predicted_prices = theta0 + theta1 * mileage
         
-        # Early stopping if cost is nan
-        if np.isnan(cost):
-            print("Warning: Cost became NaN. Stopping early.")
-            break
-    
-    print(f"Final cost: {cost_history[-1]:.6f}")
-    return theta
+        # Calculate errors
+        errors = predicted_prices - price
+        
+        # Update theta values
+        theta0 = theta0 - learning_rate * (1/number_of_cars) * sum(errors)
+        theta1 = theta1 - learning_rate * (1/number_of_cars) * sum(errors * mileage)
+        
+    return theta0, theta1
 
-def save_theta(theta, output_file):
+def save_results(theta0, theta1):
+    """Save theta values to file"""
     try:
-        np.savetxt(output_file, theta, delimiter=',')
-        print(f"Theta values saved to {output_file}")
+        numpy.savetxt("theta.csv", [theta0, theta1], delimiter=',')
+        print(f"Model saved! Values:\ntheta0 (base price): {theta0:.2f}\ntheta1 (price change per km): {theta1:.2f}")
     except Exception as e:
-        sys.exit(f"Error saving theta to {output_file}: {e}")
+        print(f"Error saving results: {e}")
+        exit()
 
 def main():
     # Add the parent directory to the system path
@@ -67,14 +69,14 @@ def main():
     print(f"Training with data file: {args.data_file}, learning rate: {args.alpha}, iterations: {args.iters}, output file: {args.output_file}")
     # Call the train function with parsed arguments
 
-    X, y, mean, std = load_data(args.data_file)
-    theta = gradient_descent(X, y, args.alpha, args.iters)
+    mileage, price = load_data()
+    theta0, theta1 = train_model(mileage, price, args.alpha, args.iters)
     
     # Save theta along with normalization parameters
-    params = np.array([theta[0], theta[1], mean, std])
-    save_theta(params, args.output_file)
+    params = numpy.array([theta0, theta1])
+    save_results(params, args.output_file)
     print("Training completed successfully.")
-    print(f"Final theta values: {theta}")
+    print(f"Final theta values: {params}")
     print(f"Model parameters saved to {args.output_file}")
     print("You can now use the 'predict.py' script to estimate prices using the trained model.")
 

@@ -94,6 +94,7 @@ def train(X, y, alpha, iters):
             raise ValueError("Divergence detected: cost exploded, reduce alpha")
 
         last_cost = cost
+    print(f"Iteration {it}/{iters}: theta0={theta0:.6f}, theta1={theta1:.6f}, cost={cost:.6f}")
 
         # if it % max(1, iters // 10) == 0 or it in (1, iters):
         #     print(f"Iteration {it}/{iters}: theta0={theta0:.6f}, theta1={theta1:.6f}, cost={cost:.6f}")

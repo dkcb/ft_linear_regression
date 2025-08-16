@@ -33,7 +33,8 @@ def parse_args():
         sys.exit(1)
 
     out_file = sys.argv[4] if len(sys.argv) > 4 else "theta.csv"
-    return data_file, alpha_arg, iters, out_file
+    perr = 1 if (len(sys.argv) > 5 and sys.argv[5] == "perr") else 0
+    return data_file, alpha_arg, iters, out_file, perr
 
 # ------------------ helpers ------------------
 
@@ -94,7 +95,7 @@ def train(X, y, alpha, iters):
             raise ValueError("Divergence detected: cost exploded, reduce alpha")
 
         last_cost = cost
-    print(f"Iteration {it}/{iters}: theta0={theta0:.6f}, theta1={theta1:.6f}, cost={cost:.6f}")
+    # print(f"Iteration {it}/{iters}: theta0={theta0:.6f}, theta1={theta1:.6f}, cost={cost:.6f}")
 
         # if it % max(1, iters // 10) == 0 or it in (1, iters):
         #     print(f"Iteration {it}/{iters}: theta0={theta0:.6f}, theta1={theta1:.6f}, cost={cost:.6f}")
@@ -105,19 +106,22 @@ def train(X, y, alpha, iters):
 
     theta1_real = theta1 * scale_y / scale_x
     theta0_real = Y_min + (theta0 * scale_y) - theta1_real * X_min
+    err_real = theta1_real + theta0_real
 
-    return theta0_real, theta1_real
+    return err_real, theta0_real, theta1_real
 
 # ------------------ main ------------------
 
 if __name__ == "__main__":
     try:
-        datafile, alpha, iters, thetafile = parse_args()
+        datafile, alpha, iters, thetafile, perr = parse_args()
         X, y = load_data(datafile)
 
         print(f"Starting training: n={len(X)}, alpha={alpha}, iters={iters}")
 
-        t0, t1 = train(X, y, alpha, iters)
+        err, t0, t1 = train(X, y, alpha, iters)
+        if(perr == 1):
+            print(f"Final ERROR (in euros): {err ** 0.5:.0f} €")
 
         # print(f"\nFinal (raw scale): theta0={t0:.6f}, theta1={t1:.6f}")
 

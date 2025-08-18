@@ -14,7 +14,7 @@ def parse_args():
 
     # alpha (default 1e-10)
     try:
-        alpha_arg = float(sys.argv[2]) if len(sys.argv) > 2 else 1e-10
+        alpha_arg = float(sys.argv[2]) if len(sys.argv) > 2 else 1e-2
         if alpha_arg <= 0:
             print("Error: Alpha must be a positive number.")
             sys.exit(1)

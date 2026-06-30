@@ -1,3 +1,13 @@
+"""Train a simple linear regression model (price as a function of mileage).
+
+The model is fit with batch gradient descent on min-max normalized features,
+then the learned parameters are denormalized back to the original scale and
+saved to a CSV so that predict.py can use them directly.
+
+Usage:
+    python train.py data.csv [alpha] [iterations] [theta.csv] [perr]
+"""
+
 import sys
 import csv
 import math
@@ -5,14 +15,18 @@ import math
 # ------------------ argument parsing ------------------
 
 def parse_args():
-    """Parse command-line arguments and return (data_file, alpha_arg, iters, out_file)."""
+    """Parse CLI arguments.
+
+    Returns (data_file, alpha, iterations, out_file, perr), where perr is 1 when
+    the optional final "perr" flag is present (prints the final training error).
+    """
     if len(sys.argv) < 2:
         print("Usage: python train.py data.csv alpha iterations [theta.csv]")
         sys.exit(1)
 
     data_file = sys.argv[1]
 
-    # alpha (default 1e-10)
+    # learning rate (default 1e-2)
     try:
         alpha_arg = float(sys.argv[2]) if len(sys.argv) > 2 else 1e-2
         if alpha_arg <= 0:
@@ -39,6 +53,7 @@ def parse_args():
 # ------------------ helpers ------------------
 
 def load_data(path):
+    """Read (mileage, price) pairs from a CSV, skipping the header and bad rows."""
     X, y = [], []
     with open(path, 'r') as f:
         reader = csv.reader(f)
@@ -57,6 +72,7 @@ def load_data(path):
     return X, y
 
 def normalize(arr):
+    """Min-max scale a list to [0, 1]; also return the min/max for denormalizing."""
     a_min, a_max = min(arr), max(arr)
     if abs(a_max - a_min) < 1e-12:
         raise ValueError("Feature has zero variance, cannot normalize")
@@ -66,6 +82,11 @@ def normalize(arr):
 # ------------------ training ------------------
 
 def train(X, y, alpha, iters):
+    """Fit theta0/theta1 with batch gradient descent on normalized data.
+
+    Training happens in normalized space for numerical stability, then the
+    parameters are converted back to the real price/km scale before returning.
+    """
     X_norm, X_min, X_max = normalize(X)
     y_norm, Y_min, Y_max = normalize(y)
 
@@ -95,12 +116,8 @@ def train(X, y, alpha, iters):
             raise ValueError("Divergence detected: cost exploded, reduce alpha")
 
         last_cost = cost
-    # print(f"Iteration {it}/{iters}: theta0={theta0:.6f}, theta1={theta1:.6f}, cost={cost:.6f}")
 
-        # if it % max(1, iters // 10) == 0 or it in (1, iters):
-        #     print(f"Iteration {it}/{iters}: theta0={theta0:.6f}, theta1={theta1:.6f}, cost={cost:.6f}")
-
-    # ---- denormalize back ----
+    # ---- denormalize learned parameters back to the original price/km scale ----
     scale_x = (X_max - X_min)
     scale_y = (Y_max - Y_min)
 
@@ -120,10 +137,8 @@ if __name__ == "__main__":
         print(f"Starting training: n={len(X)}, alpha={alpha}, iters={iters}")
 
         err, t0, t1 = train(X, y, alpha, iters)
-        if(perr == 1):
+        if perr == 1:
             print(f"Final ERROR (in euros): {err ** 0.5:.0f} €")
-
-        # print(f"\nFinal (raw scale): theta0={t0:.6f}, theta1={t1:.6f}")
 
         with open(thetafile, "w", newline="") as f:
             writer = csv.writer(f)

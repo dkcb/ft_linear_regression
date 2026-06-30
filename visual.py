@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
+"""Plot the training data against the regression line learned by train.py.
+
+Reads the raw (km, price) points from data.csv and the fitted parameters from
+theta.csv, then draws a scatter plot of the data with the predicted line on top.
+"""
 import sys
 import matplotlib.pyplot as plt
 
-# ------------------ parse args ------------------
+# ------------------ inputs ------------------
 
-data_file = "data.csv"    # CSV with columns: km,price
+data_file = "data.csv"     # CSV with columns: km,price
 theta_file = "theta.csv"   # CSV with columns: theta0,theta1
 
 # ------------------ load data ------------------
@@ -19,7 +24,8 @@ try:
             try:
                 x_val = float(parts[0])
                 y_val = float(parts[1])
-            except:
+            except (ValueError, IndexError):
+                # Skip the header row and any malformed lines.
                 continue
             X.append(x_val)
             y.append(y_val)
@@ -45,9 +51,9 @@ try:
             try:
                 theta0 = float(parts[0])
                 theta1 = float(parts[1])
-            except:
+            except (ValueError, IndexError):
                 continue
-            break  # only read first valid line
+            break  # only read the first valid line
 except Exception as e:
     print("Error reading theta.csv:", e)
     sys.exit(1)
